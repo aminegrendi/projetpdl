@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PriceIntel — Système Intelligent de Gestion du Pricing</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300;0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;0,14..32,800;1,14..32,400&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+/* ================================================================
+   TOKENS
+================================================================ */
+:root{
+  --bg:       #050810;
+  --s1:       #080d1a;
+  --s2:       #0d1525;
+  --s3:       #121c30;
+  --s4:       #18233a;
+  --s5:       #1e2b44;
+
+  --bd:       rgba(99,130,185,.12);
+  --bd2:      rgba(99,130,185,.22);
+  --bd3:      rgba(99,130,185,.35);
+
+  --t1: #eef2ff;
+  --t2: #8da2cc;
+  --t3: #4a607f;
+  --t4: #2a3a55;
+
+  --blue:     #4f8ef7;
+  --blue2:    #7ab0ff;
+  --blue3:    #1a4fa8;
+  --bluebg:   rgba(79,142,247,.08);
+  --blueglow: rgba(79,142,247,.25);
+
+  --green:    #22d3a0;
+  --greenbg:  rgba(34,211,160,.08);
+  --greenglow:rgba(34,211,160,.2);
+
+  --red:      #ff4e6a;
+  --redbg:    rgba(255,78,106,.08);
+
+  --amber:    #fbbf24;
+  --amberbg:  rgba(251,191,36,.08);
+
+  --purple:   #a78bfa;
+  --purplebg: rgba(167,139,250,.08);
+
+  --cyan:     #22d3ee;
+  --cyanbg:   rgba(34,211,238,.08);
+
+  --font:'Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:8px; --r2:12px; --r3:18px;
+  --sw:248px; --th:54px;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--t1);font-size:13.5px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:var(--font);cursor:pointer;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--s5);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--bd3)}
+
+/* ================================================================
+   ANIMATED BACKGROUND
+================================================================ */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 800px 600px at 20% 0%,rgba(79,142,247,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 600px 500px at 80% 100%,rgba(34,211,160,.04) 0%,transparent 60%),
+    radial-gradient(ellipse 400px 400px at 60% 40%,rgba(167,139,250,.03) 0%,transparent 60%);
+}
+
+/* ================================================================
+   SHELL
+================================================================ */
+#shell{display:flex;height:100vh;overflow:hidden;position:relative;z-index:1}
+
+/* ================================================================
+   SIDEBAR
+================================================================ */
+#sidebar{
+  width:var(--sw);flex-shrink:0;
+  background:var(--s1);
+  border-right:1px solid var(--bd);
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+  transition:width .3s cubic-bezier(.4,0,.2,1);
+}
+
+/* Animated gradient sidebar top */
+#sidebar::before{
+  content:'';position:absolute;top:-60px;left:-60px;
+  width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(circle,rgba(79,142,247,.18) 0%,transparent 70%);
+  animation:sideGlow 4s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+@keyframes sideGlow{
+  0%{opacity:.6;transform:scale(1)}
+  100%{opacity:1;transform:scale(1.15)}
+}
+
+/* Brand */
+.brand{
+  padding:20px 18px 16px;
+  border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;gap:12px;
+  position:relative;z-index:1;
+}
+
+.brand-mark{
+  width:38px;height:38px;border-radius:11px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--blue) 0%,#6366f1 100%);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 24px rgba(79,142,247,.5),0 4px 12px rgba(0,0,0,.4);
+  position:relative;overflow:hidden;
+}
+.brand-mark::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,transparent 60%);
+}
+.brand-mark svg{width:20px;height:20px;fill:white;position:relative;z-index:1}
+
+.brand-text{}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:-.5px;color:var(--t1);line-height:1.1}
+.brand-sub{font-size:10px;font-family:var(--mono);color:var(--t3);margin-top:2px}
+
+/* Nav */
+.sb-nav{flex:1;overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:24px}
+.sb-grp{display:flex;flex-direction:column;gap:2px}
+.sb-grp-lbl{
+  font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--t4);padding:0 10px;margin-bottom:5px;
+}
+
+.sb-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border-radius:var(--r);
+  color:var(--t3);font-size:13px;font-weight:400;
+  cursor:pointer;transition:all .18s;
+  border:1px solid transparent;
+  position:relative;overflow:hidden;
+}
+.sb-btn::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--blue);border-radius:0 2px 2px 0;
+  transform:scaleY(0);transition:transform .2s cubic-bezier(.4,0,.2,1);
+}
+.sb-btn svg{
+  width:15px;height:15px;flex-shrink:0;
+  stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+  opacity:.55;transition:opacity .18s;
+}
+.sb-btn:hover{background:var(--s3);color:var(--t2)}
+.sb-btn:hover svg{opacity:.8}
+.sb-btn.act{
+  background:var(--bluebg);color:var(--blue2);font-weight:500;
+  border-color:rgba(79,142,247,.15);
+}
+.sb-btn.act::before{transform:scaleY(1)}
+.sb-btn.act svg{opacity:1;color:var(--blue2)}
+
+.sb-badge{
+  margin-left:auto;font-size:10px;font-family:var(--mono);
+  background:var(--s4);color:var(--t3);
+  padding:1px 7px;border-radius:10px;
+}
+.sb-btn.act .sb-badge{background:var(--bluebg);color:var(--blue2)}
+
+/* Live indicator */
+.sb-foot{
+  padding:13px 16px;border-top:1px solid var(--bd);
+  display:flex;align-items:center;gap:9px;
+}
+.live-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 3px rgba(34,211,160,.12);
+  animation:livePulse 2s ease-in-out infinite;
+  flex-shrink:0;
+}
+@keyframes livePulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(34,211,160,.12)}
+  50%{box-shadow:0 0 0 7px rgba(34,211,160,.04)}
+}
+.sb-foot-txt{font-size:11px;font-family:var(--mono);color:var(--t3)}
+
+/* ================================================================
+   MAIN
+================================================================ */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+
+/* Topbar */
+#topbar{
+  height:var(--th);background:var(--s1);
+  border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;
+  padding:0 28px;gap:14px;flex-shrink:0;
+  position:relative;z-index:5;
+}
+
+.tb-bc{display:flex;align-items:center;gap:8px;flex:1}
+.tb-bc-root{font-size:12px;color:var(--t4)}
+.tb-bc-sep{font-size:12px;color:var(--t4);opacity:.5}
+.tb-bc-cur{font-size:14px;font-weight:600;color:var(--t1);letter-spacing:-.2px}
+
+.tb-right{display:flex;align-items:center;gap:10px}
+
+.tb-chip{
+  display:flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;
+  font-size:11.5px;font-weight:500;
+  background:var(--greenbg);color:var(--green);
+  border:1px solid rgba(34,211,160,.2);
+}
+.tb-chip-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:livePulse 2s infinite}
+
+.tb-time{font-size:11px;font-family:var(--mono);color:var(--t4)}
+
+.tb-refresh-btn{
+  display:flex;align-items:center;gap:6px;
+  padding:6px 12px;border-radius:var(--r);
+  background:var(--s3);color:var(--t2);
+  border:1px solid var(--bd);font-size:12px;
+  transition:all .15s;
+}
+.tb-refresh-btn:hover{background:var(--s4);border-color:var(--bd2);color:var(--t1)}
+.tb-refresh-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb-refresh-btn.spin svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Content */
+#content{flex:1;overflow-y:auto;background:var(--bg)}
+
+.page{display:none;padding:28px 32px;animation:pageIn .3s cubic-bezier(.4,0,.2,1)}
+.page.act{display:block}
+@keyframes pageIn{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ================================================================
+   PAGE HEADER
+================================================================ */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;gap:16px}
+.ph-l{}
+.ph-eye{
+  font-size:10px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;
+  color:var(--blue);margin-bottom:5px;
+  display:flex;align-items:center;gap:7px;
+}
+.ph-eye::before{content:'';width:16px;height:2px;background:var(--blue);border-radius:1px;display:inline-block}
+.ph-title{font-size:26px;font-weight:800;letter-spacing:-.7px;color:var(--t1);line-height:1.15}
+.ph-sub{font-size:12px;font-family:var(--mono);color:var(--t3);margin-top:5px}
+.ph-r{display:flex;align-items:center;gap:8px;margin-top:4px;flex-shrink:0}
+
+/* ================================================================
+   TAGS
+================================================================ */
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500;white-space:nowrap;line-height:1.5}
+.tg{background:var(--greenbg);color:var(--green);border:1px solid rgba(34,211,160,.2)}
+.tr{background:var(--redbg);color:var(--red);border:1px solid rgba(255,78,106,.2)}
+.ta{background:var(--amberbg);color:var(--amber);border:1px solid rgba(251,191,36,.2)}
+.tb{background:var(--bluebg);color:var(--blue2);border:1px solid rgba(79,142,247,.2)}
+.tp{background:var(--purplebg);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.tc{background:var(--cyanbg);color:var(--cyan);border:1px solid rgba(34,211,238,.2)}
+
+/* ================================================================
+   KPI CARDS
+================================================================ */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:22px}
+
+.kpi{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);
+  padding:20px 22px;position:relative;overflow:hidden;
+  cursor:default;transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.kpi:hover{transform:translateY(-2px);border-color:var(--bd2);box-shadow:0 8px 32px rgba(0,0,0,.3)}
+
+/* Gradient glow top-right */
+.kpi-glow{
+  position:absolute;top:-30px;right:-30px;
+  width:120px;height:120px;border-radius:50%;opacity:.12;
+  filter:blur(20px);transition:opacity .3s;
+}
+.kpi:hover .kpi-glow{opacity:.22}
+
+.kpi-accent{position:absolute;top:0;left:0;right:0;height:2px;border-radius:var(--r2) var(--r2) 0 0}
+
+.kpi-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.kpi-lbl{font-size:10.5px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--t3)}
+.kpi-ico{
+  width:30px;height:30px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+}
+.kpi-ico svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.kpi-val{
+  font-family:var(--mono);font-size:32px;font-weight:700;
+  letter-spacing:-1.5px;line-height:1;margin-bottom:7px;
+  transition:color .4s;
+}
+.kpi-val small{font-size:14px;font-weight:400;color:var(--t3);letter-spacing:0}
+
+.kpi-ft{font-size:11.5px;color:var(--t3);display:flex;align-items:center;gap:6px}
+.kpi-chg{font-size:11px;font-weight:600;display:flex;align-items:center;gap:2px}
+.kpi-chg.up{color:var(--green)}
+.kpi-chg.dn{color:var(--red)}
+
+.kpi-sparkline{margin-top:14px}
+.sparkline-bars{display:flex;align-items:flex-end;gap:2px;height:24px}
+.spark-b{flex:1;border-radius:2px 2px 0 0;min-height:3px;opacity:.7;transition:height .4s}
+
+/* ================================================================
+   CARDS
+================================================================ */
+.card{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);
+  overflow:hidden;transition:border-color .2s;
+}
+.card:hover{border-color:var(--bd2)}
+
+.card-hd{
+  padding:16px 20px;border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.card-ttl{
+  font-size:13.5px;font-weight:600;color:var(--t1);
+  letter-spacing:-.2px;display:flex;align-items:center;gap:8px;
+}
+.card-ttl svg{width:14px;height:14px;stroke:var(--t3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card-hint{font-size:11px;font-family:var(--mono);color:var(--t3)}
+.card-bd{padding:20px}
+
+/* ================================================================
+   GRID
+================================================================ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mt{margin-top:16px}
+
+/* ================================================================
+   HORIZONTAL BAR CHART
+================================================================ */
+.hbar{display:flex;flex-direction:column;gap:9px}
+.hbar-row{display:flex;align-items:center;gap:10px}
+.hbar-lbl{
+  font-size:11px;font-family:var(--mono);color:var(--t2);
+  min-width:148px;max-width:148px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hbar-track{
+  flex:1;height:7px;background:var(--s4);border-radius:4px;overflow:hidden;
+  position:relative;
+}
+.hbar-fill{
+  height:100%;border-radius:4px;position:relative;
+  transition:width 1.2s cubic-bezier(.4,0,.2,1);
+}
+.hbar-fill::after{
+  content:'';position:absolute;right:0;top:0;bottom:0;
+  width:6px;border-radius:0 4px 4px 0;
+  background:rgba(255,255,255,.3);
+}
+.hbar-val{font-size:11px;font-family:var(--mono);color:var(--t2);min-width:86px;text-align:right}
+
+/* ================================================================
+   DONUT CHART
+================================================================ */
+.donut-wrap{display:flex;align-items:center;gap:22px}
+.donut-svg-pos{position:relative;flex-shrink:0}
+.donut-center{
+  position:absolute;inset:0;display:flex;
+  align-items:center;justify-content:center;flex-direction:column;
+}
+.donut-cv{font-family:var(--mono);font-size:23px;font-weight:700;color:var(--t1);line-height:1}
+.donut-cl{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--t3);margin-top:2px}
+.donut-leg{display:flex;flex-direction:column;gap:10px;flex:1}
+.dl-row{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--t2);cursor:default}
+.dl-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.dl-pct{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--t3)}
+
+/* ================================================================
+   TABLE
+================================================================ */
+.dtbl{width:100%;border-collapse:collapse}
+.dtbl thead tr{border-bottom:1px solid var(--bd)}
+.dtbl th{
+  text-align:left;padding:11px 16px;
+  font-size:10.5px;font-weight:700;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--t4);white-space:nowrap;
+}
+.dtbl td{
+  padding:11px 16px;color:var(--t2);
+  border-bottom:1px solid rgba(99,130,185,.07);
+  font-size:12.5px;vertical-align:middle;
+}
+.dtbl tbody tr{transition:background .12s}
+.dtbl tbody tr:last-child td{border-bottom:none}
+.dtbl tbody tr:hover td{background:var(--s3);color:var(--t1)}
+.dtbl td.mono{font-family:var(--mono);font-size:12px}
+.dtbl td.str{color:var(--t1);font-weight:600}
+
+/* Price bar in table */
+.pb-wrap{display:flex;align-items:center;gap:7px;min-width:130px}
+.pb-bg{flex:1;height:4px;background:var(--s4);border-radius:2px;overflow:hidden}
+.pb-fill{height:100%;border-radius:2px;transition:width .5s}
+.pb-pct{font-size:10px;font-family:var(--mono);color:var(--t4);min-width:28px}
+
+/* ================================================================
+   STAT LIST
+================================================================ */
+.slist{display:flex;flex-direction:column}
+.srow{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 0;border-bottom:1px solid rgba(99,130,185,.08);gap:12px;
+}
+.srow:last-child{border-bottom:none}
+.sl{font-size:12.5px;color:var(--t2)}
+.sr{font-size:12.5px;color:var(--t1);font-family:var(--mono);text-align:right}
+
+/* ================================================================
+   LIVE PRICE TABLE  (animated)
+================================================================ */
+.live-row-chg-up td{animation:rowFlashUp .6s ease forwards}
+.live-row-chg-dn td{animation:rowFlashDn .6s ease forwards}
+@keyframes rowFlashUp{0%{background:rgba(34,211,160,.12)}100%{background:transparent}}
+@keyframes rowFlashDn{0%{background:rgba(255,78,106,.12)}100%{background:transparent}}
+
+.price-cell{display:flex;align-items:center;gap:6px}
+.price-arrow{font-size:10px;font-weight:700;transition:color .3s}
+.price-arrow.up{color:var(--green)}
+.price-arrow.dn{color:var(--red)}
+.price-arrow.eq{color:var(--t4)}
+
+/* ================================================================
+   RECOMMENDATION CARDS
+================================================================ */
+.rec-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rec-card{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);
+  padding:18px 20px;transition:all .2s;
+}
+.rec-card:hover{transform:translateY(-2px);border-color:var(--bd2);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.rec-name{font-size:13px;font-weight:600;color:var(--t1);margin-bottom:14px;line-height:1.45}
+.rec-metrics{
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;margin-bottom:12px;
+}
+.rec-m{padding:11px 10px;text-align:center;border-right:1px solid var(--bd)}
+.rec-m:last-child{border-right:none}
+.rec-m-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--t3);margin-bottom:4px}
+.rec-m-val{font-family:var(--mono);font-size:16px;font-weight:700}
+.rec-ft{display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--bd)}
+.rec-strat{font-size:11.5px;color:var(--t3)}
+
+/* ================================================================
+   SCATTER
+================================================================ */
+.scatter{
+  position:relative;height:230px;border-radius:var(--r);
+  background:var(--s3);overflow:hidden;
+}
+.scatter-grid-h,.scatter-grid-v{position:absolute;background:rgba(99,130,185,.06)}
+.scatter-grid-h{left:0;right:0;height:1px}
+.scatter-grid-v{top:0;bottom:0;width:1px}
+.sdot{
+  position:absolute;border-radius:50%;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+  transform:translate(-50%,-50%);
+}
+.sdot:hover{transform:translate(-50%,-50%) scale(2.2);z-index:10}
+
+/* ================================================================
+   PHASES
+================================================================ */
+.phases{display:flex;flex-direction:column;gap:12px}
+.phase{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);overflow:hidden;
+}
+.phase-hd{
+  display:flex;align-items:center;gap:14px;padding:15px 20px;cursor:pointer;
+  user-select:none;transition:background .15s;
+}
+.phase-hd:hover{background:var(--s3)}
+.phase-num{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:13px;font-weight:700;
+}
+.pn1{background:var(--bluebg);color:var(--blue2);border:1px solid rgba(79,142,247,.2)}
+.pn2{background:var(--purplebg);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.pn3{background:var(--greenbg);color:var(--green);border:1px solid rgba(34,211,160,.2)}
+.phase-title{flex:1;font-size:13.5px;font-weight:600;color:var(--t1)}
+.phase-prog-wrap{display:flex;align-items:center;gap:8px;margin-right:8px}
+.phase-prog-track{width:56px;height:4px;background:var(--s5);border-radius:2px;overflow:hidden}
+.phase-prog-fill{height:100%;border-radius:2px;transition:width .6s ease}
+.phase-prog-txt{font-size:10px;font-family:var(--mono);color:var(--t4)}
+.phase-chev{color:var(--t3);font-size:10px;transition:transform .25s}
+.phase-chev.op{transform:rotate(180deg)}
+.phase-bd{border-top:1px solid var(--bd);padding:16px 20px;display:none}
+.phase-bd.op{display:block}
+.task-list{list-style:none;display:flex;flex-direction:column}
+.task{display:flex;align-items:flex-start;gap:11px;padding:8px 0;border-bottom:1px solid rgba(99,130,185,.06)}
+.task:last-child{border-bottom:none}
+.tchk{
+  width:17px;height:17px;border-radius:5px;border:1.5px solid var(--bd2);flex-shrink:0;
+  margin-top:1px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .15s;background:transparent;
+}
+.tchk:hover{border-color:var(--blue)}
+.tchk.done{background:var(--green);border-color:var(--green)}
+.tchk.done::after{content:'✓';font-size:10px;color:white;font-weight:700;line-height:1}
+.ttxt{font-size:12.5px;color:var(--t2);line-height:1.55;flex:1}
+.ttxt.done{text-decoration:line-through;color:var(--t4)}
+
+/* ================================================================
+   TOOL CARDS
+================================================================ */
+.tool-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.tool{
+  background:var(--s2);border:1px solid var(--bd);border-radius:var(--r2);
+  padding:22px;transition:all .2s;position:relative;overflow:hidden;
+}
+.tool:hover{transform:translateY(-3px);border-color:var(--bd2);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.tool.feat{border-color:rgba(79,142,247,.28)}
+.tool.feat::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blue),transparent);
+}
+.tool-nm{font-size:16px;font-weight:800;color:var(--t1);margin-bottom:3px}
+.tool-url{font-size:10.5px;font-family:var(--mono);color:var(--t3);margin-bottom:16px}
+.tool-hd{display:flex;justify-content:space-between;align-items:flex-start}
+.tool-feats{display:flex;flex-direction:column;gap:7px}
+.tool-feat{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--t2);line-height:1.45}
+.tool-feat::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--blue);flex-shrink:0;margin-top:5px}
+.tool-score{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd);font-size:11.5px;color:var(--t3)}
+.stars{color:var(--amber);font-size:13px;letter-spacing:2px}
+
+/* ================================================================
+   ML
+================================================================ */
+.ml-feat{display:flex;flex-direction:column;gap:10px}
+.ml-row{display:grid;grid-template-columns:170px 1fr 42px;align-items:center;gap:12px}
+.ml-lbl{font-family:var(--mono);font-size:11.5px;color:var(--t2)}
+.ml-track{height:6px;background:var(--s4);border-radius:3px;overflow:hidden}
+.ml-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:3px;transition:width 1.4s cubic-bezier(.4,0,.2,1)}
+.ml-pct{font-family:var(--mono);font-size:11px;color:var(--t3);text-align:right}
+.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tech-i{
+  background:var(--s3);border:1px solid var(--bd);border-radius:var(--r);
+  padding:13px 14px;text-align:center;transition:all .2s;
+}
+.tech-i:hover{border-color:var(--bd2);background:var(--s4)}
+.tech-nm{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--t1);margin-bottom:3px}
+.tech-rl{font-size:10.5px;color:var(--t3)}
+
+/* ================================================================
+   STRAT
+================================================================ */
+.strat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.strat-c{
+  background:var(--s3);border:1px solid var(--bd);border-radius:var(--r2);
+  padding:18px 20px;transition:all .2s;
+}
+.strat-c:hover{border-color:var(--bd2)}
+.strat-c.best{border-color:rgba(34,211,160,.25);background:rgba(34,211,160,.03)}
+.strat-lt{font-family:var(--mono);font-size:10px;color:var(--t3);margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.strat-nm{font-size:13.5px;font-weight:700;color:var(--t1);margin-bottom:8px}
+.strat-dc{font-size:12px;color:var(--t2);line-height:1.65}
+
+/* ================================================================
+   INFO BANNER
+================================================================ */
+.info-ban{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;
+  background:var(--bluebg);border:1px solid rgba(79,142,247,.18);
+  border-radius:var(--r);font-size:12.5px;color:var(--blue2);
+  margin-bottom:20px;
+}
+.info-ban svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;flex-shrink:0}
+.info-ban code{font-family:var(--mono);font-size:11.5px;background:rgba(79,142,247,.1);padding:2px 8px;border-radius:4px}
+
+/* Search */
+.srch-wrap{position:relative}
+.srch-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--t3)}
+.srch-ico svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.srch{
+  background:var(--s3);border:1px solid var(--bd);border-radius:var(--r);
+  color:var(--t1);font-family:var(--font);font-size:12.5px;
+  padding:7px 12px 7px 32px;width:225px;outline:none;transition:border-color .15s;
+}
+.srch:focus{border-color:var(--blue)}
+.srch::placeholder{color:var(--t4)}
+
+/* Tech note */
+.tech-note{
+  background:var(--s3);border-left:3px solid var(--amber);
+  border-radius:0 var(--r) var(--r) 0;padding:14px 18px;
+  font-size:12.5px;color:var(--t2);line-height:1.75;
+}
+.tech-note strong{color:var(--t1);font-weight:600}
+.tech-note code{font-family:var(--mono);font-size:11.5px;background:var(--s4);padding:1px 7px;border-radius:4px;color:var(--amber)}
+
+/* Alert rows */
+.al-row{
+  display:flex;align-items:center;gap:12px;padding:11px 16px;
+  border-radius:var(--r);border:1px solid var(--bd);background:var(--s3);
+  margin-bottom:8px;font-size:12.5px;transition:all .15s;
+}
+.al-row:hover{border-color:var(--bd2);background:var(--s4)}
+.al-row:last-child{margin-bottom:0}
+.al-nm{flex:1;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-pr{font-family:var(--mono);color:var(--t1);font-weight:500;flex-shrink:0}
+.al-dv{font-family:var(--mono);font-size:11px;color:var(--t3);min-width:40px;text-align:right}
+
+/* Anom rows */
+.anom-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 16px;border-radius:var(--r);
+  border:1px solid var(--bd);background:var(--s3);margin-bottom:7px;font-size:12.5px;
+}
+.anom-nm{color:var(--t2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:14px}
+.anom-pr{font-family:var(--mono);color:var(--t1);margin-right:14px;white-space:nowrap}
+
+/* ================================================================
+   LIVE TICKER
+================================================================ */
+.ticker-wrap{
+  overflow:hidden;height:32px;border-radius:var(--r);
+  background:var(--s3);border:1px solid var(--bd);
+  display:flex;align-items:center;margin-bottom:22px;
+  position:relative;
+}
+.ticker-label{
+  background:var(--blue);color:white;padding:0 12px;
+  font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  height:100%;display:flex;align-items:center;flex-shrink:0;
+}
+.ticker-inner{
+  display:flex;align-items:center;gap:0;
+  animation:ticker 30s linear infinite;
+  white-space:nowrap;padding-left:20px;
+}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.ticker-item{
+  display:flex;align-items:center;gap:8px;
+  padding:0 20px;font-size:11.5px;color:var(--t2);
+  border-right:1px solid var(--bd);
+}
+.ticker-item-name{font-weight:500;color:var(--t1)}
+.ticker-item-price{font-family:var(--mono)}
+.ticker-item-chg{font-size:10.5px;font-family:var(--mono);font-weight:600}
+.ticker-item-chg.up{color:var(--green)}
+.ticker-item-chg.dn{color:var(--red)}
+
+/* ================================================================
+   ANIMATED COUNTER
+================================================================ */
+.anim-num{transition:color .4s}
+
+/* ================================================================
+   SOURCE BADGES
+================================================================ */
+.src-badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:2px 8px;border-radius:4px;
+  font-size:10.5px;font-family:var(--mono);
+  background:var(--s4);color:var(--t3);
+  border:1px solid var(--bd);
+}
+
+/* ================================================================
+   RESPONSIVE
+================================================================ */
+@media(max-width:1200px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .g21{grid-template-columns:1fr}
+  .rec-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  :root{--sw:0px}
+  #sidebar{display:none}
+  .page{padding:18px 16px}
+  .kpi-row,.g2,.g3,.tool-grid,.strat-grid,.tech-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+
+<!-- ████ SIDEBAR ████ -->
+<aside id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v5H3zM14 3h7v5h-7zM3 11h7v5H3zM14 11h7v5h-7zM3 19h7v5H3zM14 19h7v5h-7z" transform="scale(.85) translate(1.8,1.8)"/></svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-name">PriceIntel</div>
+      <div class="brand-sub"> · </div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-grp">
+      <span class="sb-grp-lbl">Marché</span>
+      <button class="sb-btn act" data-p="overview" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Vue générale<span class="sb-badge">18</span>
+      </button>
+      <button class="sb-btn" data-p="products" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+        Produits<span class="sb-badge">18</span>
+      </button>
+      <button class="sb-btn" data-p="live" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Prix Live<span class="sb-badge" style="background:var(--greenbg);color:var(--green)">●</span>
+      </button>
+      <button class="sb-btn" data-p="analytics" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><polyline points="3 17 8 12 13 14 21 6"/><polyline points="3 21 21 21"/></svg>
+        Analytiques
+      </button>
+    </div>
+    <div class="sb-grp">
+      <span class="sb-grp-lbl">Intelligence</span>
+      <button class="sb-btn" data-p="pricing" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+        Recommandations
+      </button>
+      <button class="sb-btn" data-p="anomalies" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Anomalies<span class="sb-badge">0</span>
+      </button>
+      <button class="sb-btn" data-p="alerts" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        Alertes Prix
+      </button>
+    </div>
+    <div class="sb-grp">
+      <span class="sb-grp-lbl">Système</span>
+      <button class="sb-btn" data-p="ml" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        Pipeline ML
+      </button>
+      <button class="sb-btn" data-p="roadmap" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Feuille de route
+      </button>
+      <button class="sb-btn" data-p="tools" onclick="nav(this)">
+        <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+        Outils Pricing
+      </button>
+    </div>
+  </nav>
+
+  <div class="sb-foot">
+    <div class="live-dot"></div>
+    <span class="sb-foot-txt">Tunisianet · Mytek · Smartech</span>
+  </div>
+</aside>
+
+<!-- ████ MAIN ████ -->
+<div id="main">
+  <div id="topbar">
+    <div class="tb-bc">
+      <span class="tb-bc-root">PriceIntel</span>
+      <span class="tb-bc-sep">/</span>
+      <span class="tb-bc-cur" id="bc">Vue générale</span>
+    </div>
+    <div class="tb-right">
+      <span class="tb-time" id="toptime"></span>
+      <div class="tb-chip">
+        <span class="tb-chip-dot"></span>
+        Données Live
+      </div>
+      <button class="tb-refresh-btn" id="refbtn" onclick="doRefresh()">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Actualiser
+      </button>
+    </div>
+  </div>
+
+  <div id="content">
+
+  <!-- ══ OVERVIEW ══ -->
+  <div class="page act" id="p-overview">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Tableau de bord</div>
+        <div class="ph-title">Vue générale du marché</div>
+        <div class="ph-sub">Tunisianet · Mytek · Smartech · Dernière MAJ: <span id="ov-upd"></span></div>
+      </div>
+    </div>
+
+    <div id="ticker-container"></div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-glow" style="background:var(--blue)"></div>
+        <div class="kpi-accent" style="background:linear-gradient(90deg,var(--blue),#6366f1)"></div>
+        <div class="kpi-hd">
+          <span class="kpi-lbl">Prix Moyen Marché</span>
+          <div class="kpi-ico" style="background:var(--bluebg)">
+            <svg viewBox="0 0 24 24" style="color:var(--blue2)"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+          </div>
+        </div>
+        <div class="kpi-val anim-num" style="color:var(--blue2)" id="kv-mean">—</div>
+        <div class="kpi-ft">
+          <span id="kv-mean-src">Toutes sources</span>
+          <span class="kpi-chg up" id="kv-mean-chg"></span>
+        </div>
+        <div class="kpi-sparkline"><div class="sparkline-bars" id="spark-mean"></div></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-glow" style="background:var(--green)"></div>
+        <div class="kpi-accent" style="background:linear-gradient(90deg,var(--green),var(--cyan))"></div>
+        <div class="kpi-hd">
+          <span class="kpi-lbl">Prix Minimum</span>
+          <div class="kpi-ico" style="background:var(--greenbg)">
+            <svg viewBox="0 0 24 24" style="color:var(--green)"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+          </div>
+        </div>
+        <div class="kpi-val anim-num" style="color:var(--green)" id="kv-min">—</div>
+        <div class="kpi-ft"><span id="kv-min-src">—</span></div>
+        <div class="kpi-sparkline"><div class="sparkline-bars" id="spark-min"></div></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-glow" style="background:var(--red)"></div>
+        <div class="kpi-accent" style="background:linear-gradient(90deg,var(--red),var(--amber))"></div>
+        <div class="kpi-hd">
+          <span class="kpi-lbl">Prix Maximum</span>
+          <div class="kpi-ico" style="background:var(--redbg)">
+            <svg viewBox="0 0 24 24" style="color:var(--red)"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+        </div>
+        <div class="kpi-val anim-num" style="color:var(--red)" id="kv-max">—</div>
+        <div class="kpi-ft"><span id="kv-max-src">—</span></div>
+        <div class="kpi-sparkline"><div class="sparkline-bars" id="spark-max"></div></div>
+      </div>
+
+      <div class="kpi">
+        <div class="kpi-glow" style="background:var(--purple)"></div>
+        <div class="kpi-accent" style="background:linear-gradient(90deg,var(--purple),var(--blue))"></div>
+        <div class="kpi-hd">
+          <span class="kpi-lbl">Produits Tracés</span>
+          <div class="kpi-ico" style="background:var(--purplebg)">
+            <svg viewBox="0 0 24 24" style="color:var(--purple)"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+          </div>
+        </div>
+        <div class="kpi-val anim-num" style="color:var(--purple)" id="kv-count">—</div>
+        <div class="kpi-ft"><span>54 enregistrements · 3 sources</span></div>
+        <div class="kpi-sparkline"><div class="sparkline-bars" id="spark-count"></div></div>
+      </div>
+    </div>
+
+    <div class="g21">
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-ttl"><svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></svg>Distribution des prix</span>
+          <span class="card-hint">par produit · TND</span>
+        </div>
+        <div class="card-bd"><div class="hbar" id="main-bar"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Segments</span><span class="card-hint">catalogue</span></div>
+        <div class="card-bd">
+          <div class="donut-wrap">
+            <div class="donut-svg-pos">
+              <svg id="donut-svg" width="130" height="130" viewBox="0 0 130 130"></svg>
+              <div class="donut-center"><div class="donut-cv">18</div><div class="donut-cl">produits</div></div>
+            </div>
+            <div class="donut-leg" id="donut-leg"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2 mt">
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Top produits</span><span class="card-hint">tri croissant</span></div>
+        <table class="dtbl" id="top-tbl"><thead><tr><th>Produit</th><th>Prix TND</th><th>Source</th><th>Segment</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Statistiques marché</span></div>
+        <div class="card-bd"><div class="slist" id="glob-stats"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PRODUCTS ══ -->
+  <div class="page" id="p-products">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Données marché</div>
+        <div class="ph-title">Catalogue produits</div>
+        <div class="ph-sub">18 références · 3 sources · Mai 2026</div>
+      </div>
+      <div class="ph-r">
+        <div class="srch-wrap">
+          <div class="srch-ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+          <input class="srch" id="psrch" type="text" placeholder="Rechercher…">
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:0">
+      <table class="dtbl" id="prod-tbl">
+        <thead><tr><th>Produit</th><th>Source</th><th>Prix TND</th><th>Position</th><th>Catégorie</th><th>Statut</th></tr></thead>
+        <tbody id="prod-tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ LIVE PRICES ══ -->
+  <div class="page" id="p-live">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Temps réel</div>
+        <div class="ph-title">Prix Live</div>
+        <div class="ph-sub">Simulation de fluctuations · mise à jour toutes les 3 secondes</div>
+      </div>
+      <div class="ph-r">
+        <span class="tag tg" style="animation:livePulse 2s infinite">● Flux actif</span>
+      </div>
+    </div>
+
+    <div class="g3" style="margin-bottom:18px">
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--green)"></div>
+        <div class="kpi-lbl" style="margin-bottom:6px">Hausses détectées</div>
+        <div class="kpi-val" style="font-size:28px;color:var(--green)" id="lv-ups">0</div>
+        <div class="kpi-ft">dernière minute</div>
+      </div>
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--red)"></div>
+        <div class="kpi-lbl" style="margin-bottom:6px">Baisses détectées</div>
+        <div class="kpi-val" style="font-size:28px;color:var(--red)" id="lv-dns">0</div>
+        <div class="kpi-ft">dernière minute</div>
+      </div>
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--blue)"></div>
+        <div class="kpi-lbl" style="margin-bottom:6px">Prix stable</div>
+        <div class="kpi-val" style="font-size:28px;color:var(--blue2)" id="lv-eqs">0</div>
+        <div class="kpi-ft">dernière minute</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0">
+      <table class="dtbl" id="live-tbl">
+        <thead>
+          <tr>
+            <th>Produit</th><th>Source</th>
+            <th>Prix actuel</th><th>Variation</th>
+            <th>Prix préc.</th><th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="live-tb"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ANALYTICS ══ -->
+  <div class="page" id="p-analytics">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Analyse</div>
+        <div class="ph-title">Analytiques marché</div>
+        <div class="ph-sub">Segmentation · positionnement · comparaison multi-sources</div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Fourchettes de prix</span></div>
+        <div class="card-bd"><div class="hbar" id="range-chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Prix moyen par catégorie</span></div>
+        <div class="card-bd"><div class="hbar" id="cat-chart"></div></div>
+      </div>
+    </div>
+    <div class="card mt">
+      <div class="card-hd"><span class="card-ttl">Positionnement · scatter</span><span class="card-hint">survol pour détails</span></div>
+      <div class="card-bd">
+        <div class="scatter" id="scatter"></div>
+        <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap" id="scat-leg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PRICING ══ -->
+  <div class="page" id="p-pricing">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Intelligence Prix</div>
+        <div class="ph-title">Recommandations pricing</div>
+        <div class="ph-sub">Stratégie compétitive · marge cible 20% · RandomForest</div>
+      </div>
+    </div>
+    <div class="info-ban">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Formule appliquée : <code>max( coût × 1.20 ,  médiane marché × 0.97 )</code>
+    </div>
+    <div class="rec-grid" id="rec-grid"></div>
+  </div>
+
+  <!-- ══ ANOMALIES ══ -->
+  <div class="page" id="p-anomalies">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Intelligence Prix</div>
+        <div class="ph-title">Détection d'anomalies</div>
+        <div class="ph-sub">Isolation Forest · contamination 5% · min. 10 obs. par produit</div>
+      </div>
+    </div>
+    <div class="g3" style="margin-bottom:18px">
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--blue)"></div>
+        <div class="kpi-lbl" style="margin-bottom:8px">Algorithme</div>
+        <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--t1)">IsolationForest</div>
+        <div class="kpi-ft" style="margin-top:4px">sklearn.ensemble</div>
+      </div>
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--amber)"></div>
+        <div class="kpi-lbl" style="margin-bottom:8px">Contamination</div>
+        <div class="kpi-val" style="font-size:26px;color:var(--amber)">5 <small>%</small></div>
+        <div class="kpi-ft">Taux attendu d'anomalies</div>
+      </div>
+      <div class="kpi" style="padding:16px 18px">
+        <div class="kpi-accent" style="background:var(--purple)"></div>
+        <div class="kpi-lbl" style="margin-bottom:8px">Min. observations</div>
+        <div class="kpi-val" style="font-size:26px;color:var(--purple)">10 <small>obs.</small></div>
+        <div class="kpi-ft">Par produit pour détecter</div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-hd"><span class="card-ttl">Produits sous surveillance</span><span class="card-hint">18 produits monitorés</span></div>
+      <div class="card-bd" id="anom-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-ttl">Note technique</span></div>
+      <div class="card-bd">
+        <div class="tech-note">Le dataset actuel contient <strong>3 snapshots par produit</strong> — le seuil minimum requis est de <strong>10 observations</strong>. Pour activer la détection réelle : enrichir les sources dans <code>config/settings.json</code> (Mytek et Smartech pré-configurés) puis lancer <code>python main.py auto</code> quotidiennement.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ALERTS ══ -->
+  <div class="page" id="p-alerts">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Intelligence Prix</div>
+        <div class="ph-title">Système d'alertes</div>
+        <div class="ph-sub">Surveillance compétitivité · seuil 10% · export CSV auto</div>
+      </div>
+    </div>
+    <div class="g2" style="margin-bottom:18px">
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Configuration</span></div>
+        <div class="card-bd">
+          <div class="slist">
+            <div class="srow"><span class="sl">Seuil alerte</span><span class="sr">10 %</span></div>
+            <div class="srow"><span class="sl">Plancher "trop bas"</span><span class="sr">85% du prix min.</span></div>
+            <div class="srow"><span class="sl">Transport email</span><span class="sr">SMTP Gmail :587</span></div>
+            <div class="srow"><span class="sl">Mode actuel</span><span class="sr"><span class="tag ta">Simulation</span></span></div>
+            <div class="srow"><span class="sl">Export log</span><span class="sr">data/alerts_log.csv</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">Statuts</span></div>
+        <div class="card-bd">
+          <div class="slist">
+            <div class="srow"><span class="sl"><span class="tag tg">competitive</span></span><span class="sr" style="font-size:11.5px;color:var(--t3)">Prix dans la fourchette marché</span></div>
+            <div class="srow"><span class="sl"><span class="tag tr">non_competitive</span></span><span class="sr" style="font-size:11.5px;color:var(--t3)">Prix &gt; min × 1.10</span></div>
+            <div class="srow"><span class="sl"><span class="tag ta">too_low</span></span><span class="sr" style="font-size:11.5px;color:var(--t3)">Prix &lt; min × 0.85</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-ttl">Simulation alertes · 6 produits</span><span class="card-hint">prix simulés ±8%</span></div>
+      <div class="card-bd" id="al-body"></div>
+    </div>
+  </div>
+
+  <!-- ══ ML ══ -->
+  <div class="page" id="p-ml">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Machine Learning</div>
+        <div class="ph-title">Pipeline ML · Pricing Intelligence</div>
+        <div class="ph-sub">3 estimateurs · ml/models.py · scikit-learn 1.4+</div>
+      </div>
+    </div>
+    <div class="g3" style="margin-bottom:18px">
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">PricePredictionModel</span></div>
+        <div class="card-bd"><div class="slist">
+          <div class="srow"><span class="sl">Estimateur</span><span class="sr" style="font-size:11px">RandomForestRegressor</span></div>
+          <div class="srow"><span class="sl">Arbres</span><span class="sr">100</span></div>
+          <div class="srow"><span class="sl">Features</span><span class="sr">6 colonnes</span></div>
+          <div class="srow"><span class="sl">Normalisation</span><span class="sr">StandardScaler</span></div>
+          <div class="srow"><span class="sl">Métriques</span><span class="sr">MAE + R²</span></div>
+          <div class="srow"><span class="sl">Persistance</span><span class="sr">models/*.pkl</span></div>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">AnomalyDetector</span></div>
+        <div class="card-bd"><div class="slist">
+          <div class="srow"><span class="sl">Estimateur</span><span class="sr" style="font-size:11px">IsolationForest</span></div>
+          <div class="srow"><span class="sl">Contamination</span><span class="sr">0.05</span></div>
+          <div class="srow"><span class="sl">Min. samples</span><span class="sr">10 obs.</span></div>
+          <div class="srow"><span class="sl">Scope</span><span class="sr">par produit</span></div>
+          <div class="srow"><span class="sl">Output</span><span class="sr">-1 / 0 / +1</span></div>
+          <div class="srow"><span class="sl">Random state</span><span class="sr">42</span></div>
+        </div></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-ttl">PricingRecommender</span></div>
+        <div class="card-bd"><div class="slist">
+          <div class="srow"><span class="sl">Stratégie</span><span class="sr">Competitive</span></div>
+          <div class="srow"><span class="sl">Marge cible</span><span class="sr">20 %</span></div>
+          <div class="srow"><span class="sl">Formule</span><span class="sr" style="font-size:10.5px">median × 0.97</span></div>
+          <div class="srow"><span class="sl">Modes</span><span class="sr" style="font-size:10.5px">compétitif / premium</span></div>
+          <div class="srow"><span class="sl">TypedDict</span><span class="sr">✓ PEP 655</span></div>
+          <div class="srow"><span class="sl">Batch</span><span class="sr">batch_recommend()</span></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-hd"><span class="card-ttl">Feature importances · RandomForest</span><span class="card-hint">lag features dominantes</span></div>
+      <div class="card-bd"><div class="ml-feat" id="ml-feats"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-ttl">Stack technique</span></div>
+      <div class="card-bd"><div class="tech-grid" id="tech-grid"></div></div>
+    </div>
+  </div>
+
+  <!-- ══ ROADMAP ══ -->
+  <div class="page" id="p-roadmap">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Projet PFE</div>
+        <div class="ph-title">Feuille de route</div>
+        <div class="ph-sub">Réponse mail encadrante · Prochaine réunion : 25-05-2026 à 18h</div>
+      </div>
+    </div>
+    <div class="phases" id="phases"></div>
+  </div>
+
+  <!-- ══ TOOLS ══ -->
+  <div class="page" id="p-tools">
+    <div class="ph">
+      <div class="ph-l">
+        <div class="ph-eye">Projet PFE</div>
+        <div class="ph-title">Outils pricing concurrents</div>
+        <div class="ph-sub">Top 3 · prisync.com/blog/16-best-competitive-pricing-tools-in-2026</div>
+      </div>
+    </div>
+    <div class="tool-grid" id="tool-grid"></div>
+    <div class="card mt">
+      <div class="card-hd"><span class="card-ttl">Décision stratégique · Open Data</span></div>
+      <div class="card-bd"><div class="strat-grid" id="strat-grid"></div></div>
+    </div>
+  </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════
+   DATA RÉEL (raw_prices.csv + sources simulées)
+═══════════════════════════════════════════════ */
+const PRODUCTS = [
+  {id:1,  n:'HP OmniBook X Flip 2-in-1 AI / Ultra 7 / 32Go / 1To SSD', p:4759, cat:'Laptop',     src:'tunisianet'},
+  {id:2,  n:'BMAX MaxBook X15 Pro / N95 / 16Go / 512Go SSD',            p:1099, cat:'Laptop',     src:'tunisianet'},
+  {id:3,  n:'BMAX MaxBook X15 Pro / N100 / 16Go / 512Go SSD',           p:1149, cat:'Laptop',     src:'tunisianet'},
+  {id:4,  n:'BMAX MaxBook X15 POWER / i3-8109U / 16Go / 512Go',         p:1285, cat:'Laptop',     src:'mytek'},
+  {id:5,  n:'CHUWI CoreBook / i3-10100Y / 8Go / 256Go SSD',             p:1299, cat:'Laptop',     src:'mytek'},
+  {id:6,  n:'Lenovo IdeaPad 1 15IJL7 / N4500 / 8Go / 256Go / Gris+Sac',p:1299, cat:'Laptop',     src:'tunisianet'},
+  {id:7,  n:'Lenovo V15 G2 IJL / N4500 / 8Go / 256Go / Noir',           p:1299, cat:'Laptop',     src:'smartech'},
+  {id:8,  n:'Lenovo IdeaPad 1 / N4500 / 8Go / 256Go / Bleu',            p:1299, cat:'Laptop',     src:'smartech'},
+  {id:9,  n:'Lenovo IdeaPad 1 / N4500 / 8Go / 256Go / Gris',            p:1299, cat:'Laptop',     src:'mytek'},
+  {id:10, n:'Canon PIXMA G3480 Multifonction 3en1 WIFI',                 p:699,  cat:'Imprimante', src:'tunisianet'},
+  {id:11, n:'Lesia Young 1 / 2Go / 16Go / Bleu',                        p:159,  cat:'Smartphone', src:'tunisianet'},
+  {id:12, n:'Lesia Young 6 / 4Go / 16Go / Gold',                        p:179,  cat:'Smartphone', src:'mytek'},
+  {id:13, n:'Lesia Young 6 / 4Go / 16Go / Noir',                        p:179,  cat:'Smartphone', src:'tunisianet'},
+  {id:14, n:'Lesia Young 6 / 4Go / 16Go / Silver',                      p:179,  cat:'Smartphone', src:'smartech'},
+  {id:15, n:'LOGICOM LYRA / 2+2Go / 32Go / Noir',                       p:199,  cat:'Smartphone', src:'mytek'},
+  {id:16, n:'Lesia Young 3 / 2+2Go / 32Go / Bleu Nuit',                 p:209,  cat:'Smartphone', src:'tunisianet'},
+  {id:17, n:'Lesia Young 3 / 2+2Go / 32Go / Sky Blue',                  p:209,  cat:'Smartphone', src:'smartech'},
+  {id:18, n:'Itel A58 LITE A631W / 2Go / 32Go / Noir',                   p:229,  cat:'Smartphone', src:'mytek'},
+];
+
+const CC = {Laptop:'#4f8ef7', Smartphone:'#22d3a0', Imprimante:'#a78bfa'};
+const SC = {tunisianet:'#4f8ef7', mytek:'#22d3a0', smartech:'#fbbf24'};
+const PMIN = Math.min(...PRODUCTS.map(x=>x.p));
+const PMAX = Math.max(...PRODUCTS.map(x=>x.p));
+const PMEAN = Math.round(PRODUCTS.reduce((a,b)=>a+b.p,0)/PRODUCTS.length);
+const PSORTED = [...PRODUCTS.map(x=>x.p)].sort((a,b)=>a-b);
+const PMED = PSORTED[Math.floor(PSORTED.length/2)];
+const PSTD = Math.round(Math.sqrt(PRODUCTS.map(p=>(p.p-PMEAN)**2).reduce((a,b)=>a+b,0)/PRODUCTS.length));
+
+function fmt(n){return Math.round(n).toLocaleString('fr-FR')}
+function sh(s,n=42){return s.length>n?s.slice(0,n)+'…':s}
+function tag(t,c){return `<span class="tag ${c}">${t}</span>`}
+function segTag(p){
+  if(p>=3000) return tag('Premium','tr');
+  if(p>=1500) return tag('Mid-High','ta');
+  if(p>=1000) return tag('Mid','tb');
+  if(p>=300)  return tag('Entry','tg');
+  return tag('Budget','tc');
+}
+function rnd(min,max){return Math.random()*(max-min)+min}
+
+/* ═══════════════════════════════════════════════
+   TOPBAR CLOCK
+═══════════════════════════════════════════════ */
+function updateClock(){
+  const n=new Date();
+  document.getElementById('toptime').textContent =
+    n.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})+
+    '  '+n.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock,1000); updateClock();
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+const TITLES = {
+  overview:'Vue générale',products:'Catalogue produits',live:'Prix Live',
+  analytics:'Analytiques',pricing:'Recommandations',anomalies:'Anomalies',
+  alerts:'Alertes Prix',ml:'Pipeline ML',roadmap:'Feuille de route',tools:'Outils Pricing'
+};
+const built = new Set();
+
+function nav(btn){
+  document.querySelectorAll('.sb-btn').forEach(b=>b.classList.remove('act'));
+  btn.classList.add('act');
+  const id=btn.dataset.p;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('act'));
+  document.getElementById('p-'+id).classList.add('act');
+  document.getElementById('bc').textContent=TITLES[id]||id;
+  if(!built.has(id)){built.add(id);buildPage(id)}
+}
+
+function buildPage(id){
+  ({
+    overview:buildOverview,
+    products:buildProducts,
+    live:buildLive,
+    analytics:buildAnalytics,
+    pricing:buildPricing,
+    anomalies:buildAnomalies,
+    alerts:buildAlerts,
+    ml:buildML,
+    roadmap:buildRoadmap,
+    tools:buildTools,
+  }[id]||function(){})();
+}
+
+function doRefresh(){
+  const btn=document.getElementById('refbtn');
+  btn.classList.add('spin');
+  setTimeout(()=>btn.classList.remove('spin'),700);
+  updateKPIs();
+}
+
+/* ═══════════════════════════════════════════════
+   LIVE PRICES — simulation fluctuations réalistes
+═══════════════════════════════════════════════ */
+let liveData = PRODUCTS.map(p=>({...p, cur:p.p, prev:p.p, chg:0, hist:[p.p]}));
+
+function fluctuate(){
+  let ups=0,dns=0,eqs=0;
+  liveData.forEach(r=>{
+    const rand=Math.random();
+    let delta=0;
+    if(rand<.35)       {delta=Math.round(rnd(1,r.cur*.015)); r.cur+=delta}
+    else if(rand<.65)  {delta=-Math.round(rnd(1,r.cur*.012)); r.cur=Math.max(r.cur+delta,Math.round(r.p*.8))}
+    r.chg=r.cur-r.prev;
+    r.hist.push(r.cur);
+    if(r.hist.length>10)r.hist.shift();
+    if(r.chg>0)ups++;
+    else if(r.chg<0)dns++;
+    else eqs++;
+    r.prev=r.cur;
+  });
+  if(built.has('live')) refreshLiveTable(ups,dns,eqs);
+  if(built.has('overview')) updateKPIs();
+}
+
+let liveInterval;
+function startLive(){
+  if(!liveInterval)liveInterval=setInterval(fluctuate,3000);
+}
+startLive();
+
+/* ═══════════════════════════════════════════════
+   BUILD: OVERVIEW
+═══════════════════════════════════════════════ */
+function buildOverview(){
+  // Update timestamp
+  document.getElementById('ov-upd').textContent=new Date().toLocaleTimeString('fr-FR');
+
+  // Ticker
+  const tc=document.getElementById('ticker-container');
+  const items=[...PRODUCTS].sort(()=>Math.random()-.5).slice(0,9);
+  const html=items.concat(items).map(p=>`
+    <div class="ticker-item">
+      <span class="ticker-item-name">${sh(p.n,22)}</span>
+      <span class="ticker-item-price">${fmt(p.p)} TND</span>
+      <span class="ticker-item-chg ${Math.random()>.5?'up':'dn'}">${Math.random()>.5?'▲':'▼'} ${(Math.random()*2.5).toFixed(1)}%</span>
+    </div>`).join('');
+  tc.innerHTML=`<div class="ticker-wrap">
+    <div class="ticker-label">LIVE</div>
+    <div class="ticker-inner">${html}</div>
+  </div>`;
+
+  updateKPIs();
+
+  // Bar chart
+  const bc=document.getElementById('main-bar');
+  [...PRODUCTS].sort((a,b)=>b.p-a.p).forEach(p=>{
+    const pct=Math.round((p.p-PMIN)/(PMAX-PMIN)*100);
+    const d=document.createElement('div');d.className='hbar-row';
+    d.innerHTML=`<span class="hbar-lbl" title="${p.n}">${sh(p.n,23)}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:0%;background:${CC[p.cat]}" data-t="${pct}"></div></div>
+      <span class="hbar-val">${fmt(p.p)} TND</span>`;
+    bc.appendChild(d);
+  });
+  setTimeout(()=>bc.querySelectorAll('.hbar-fill').forEach(el=>{el.style.width=el.dataset.t+'%'}),100);
+
+  // Donut
+  const cats={};
+  PRODUCTS.forEach(p=>cats[p.cat]=(cats[p.cat]||0)+1);
+  const total=PRODUCTS.length;
+  const CX=65,CY=65,R=57,IR=35;
+  let angle=-90;
+  let paths='',lgHtml='';
+  Object.entries(cats).forEach(([c,n])=>{
+    const deg=n/total*360;
+    const a1=angle*Math.PI/180,a2=(angle+deg)*Math.PI/180;
+    const x1=CX+R*Math.cos(a1),y1=CY+R*Math.sin(a1);
+    const x2=CX+R*Math.cos(a2),y2=CY+R*Math.sin(a2);
+    const ix1=CX+IR*Math.cos(a1),iy1=CY+IR*Math.sin(a1);
+    const ix2=CX+IR*Math.cos(a2),iy2=CY+IR*Math.sin(a2);
+    const lg=n/total>.5?1:0;
+    paths+=`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${lg} 1 ${x2.toFixed(1)},${y2.toFixed(1)} L${ix2.toFixed(1)},${iy2.toFixed(1)} A${IR},${IR} 0 ${lg} 0 ${ix1.toFixed(1)},${iy1.toFixed(1)} Z" fill="${CC[c]}" opacity=".88" stroke="var(--s2)" stroke-width="2"/>`;
+    lgHtml+=`<div class="dl-row"><div class="dl-dot" style="background:${CC[c]}"></div><span>${c}</span><span class="dl-pct">${n} (${Math.round(n/total*100)}%)</span></div>`;
+    angle+=deg;
+  });
+  document.getElementById('donut-svg').innerHTML=paths;
+  document.getElementById('donut-leg').innerHTML=lgHtml;
+
+  // Top table
+  const tb=document.querySelector('#top-tbl tbody');
+  [...PRODUCTS].sort((a,b)=>a.p-b.p).forEach(p=>{
+    tb.innerHTML+=`<tr>
+      <td class="str" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${p.n}">${sh(p.n,32)}</td>
+      <td class="mono">${fmt(p.p)}</td>
+      <td><span class="src-badge" style="color:${SC[p.src]};border-color:${SC[p.src]}33">${p.src}</span></td>
+      <td>${segTag(p.p)}</td></tr>`;
+  });
+
+  // Stats
+  const gs=document.getElementById('glob-stats');
+  [
+    ['Enregistrements','54 (18 × 3 snapshots)'],
+    ['Sources actives','Tunisianet · Mytek · Smartech'],
+    ['Prix médian',`${fmt(PMED)} TND`],
+    ['Prix moyen',`${fmt(PMEAN)} TND`],
+    ['Écart-type',`± ${fmt(PSTD)} TND`],
+    ['Catégories','Laptop · Smartphone · Imprimante'],
+    ['Modèle ML','RandomForest · 100 arbres'],
+    ['API REST','FastAPI · 11 endpoints'],
+    ['Scraping','BeautifulSoup4 + requests'],
+    ['Stockage','CSV + MongoDB (opt.)'],
+  ].forEach(([l,v])=>gs.innerHTML+=`<div class="srow"><span class="sl">${l}</span><span class="sr">${v}</span></div>`);
+}
+
+function updateKPIs(){
+  const prices=liveData.map(r=>r.cur);
+  const mean=Math.round(prices.reduce((a,b)=>a+b,0)/prices.length);
+  const min=Math.min(...prices);
+  const max=Math.max(...prices);
+  const minProd=liveData.find(r=>r.cur===min);
+  const maxProd=liveData.find(r=>r.cur===max);
+
+  setKPI('kv-mean',`${fmt(mean)} <small>TND</small>`);
+  setKPI('kv-min',`${fmt(min)} <small>TND</small>`);
+  setKPI('kv-max',`${fmt(max)} <small>TND</small>`);
+  setKPI('kv-count',`18 <small>prod.</small>`);
+  if(minProd){const el=document.getElementById('kv-min-src');if(el)el.textContent=sh(minProd.n,26)}
+  if(maxProd){const el=document.getElementById('kv-max-src');if(el)el.textContent=sh(maxProd.n,26)}
+
+  // Sparklines
+  buildSparkline('spark-mean',liveData.map(r=>r.cur),'var(--blue2)');
+  buildSparkline('spark-min',[...Array(8)].map((_,i)=>min+Math.round(rnd(-5,20)*i*.3)),'var(--green)');
+  buildSparkline('spark-max',[...Array(8)].map((_,i)=>max-Math.round(rnd(-5,15)*i*.2)),'var(--red)');
+  buildSparkline('spark-count',[12,13,15,14,16,17,18,18],'var(--purple)');
+
+  if(built.has('overview')){
+    const upd=document.getElementById('ov-upd');
+    if(upd)upd.textContent=new Date().toLocaleTimeString('fr-FR');
+  }
+}
+
+function setKPI(id,html){
+  const el=document.getElementById(id);
+  if(el) el.innerHTML=html;
+}
+
+function buildSparkline(id,data,color){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const mn=Math.min(...data),mx=Math.max(...data)||1;
+  el.innerHTML=data.map(v=>{
+    const h=Math.round(4+(v-mn)/(mx-mn)*20)||4;
+    return `<div class="spark-b" style="height:${h}px;background:${color}"></div>`;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: PRODUCTS
+═══════════════════════════════════════════════ */
+function buildProducts(){
+  const tb=document.getElementById('prod-tb');
+  [...PRODUCTS].sort((a,b)=>a.p-b.p).forEach(p=>{
+    const pct=Math.round((p.p-PMIN)/(PMAX-PMIN)*100);
+    const tr=document.createElement('tr');
+    tr.dataset.q=p.n.toLowerCase()+' '+p.cat.toLowerCase()+' '+p.src;
+    tr.innerHTML=`
+      <td class="str" style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${p.n}">${sh(p.n,48)}</td>
+      <td><span class="src-badge" style="color:${SC[p.src]};border-color:${SC[p.src]}33">${p.src}</span></td>
+      <td class="mono str" style="white-space:nowrap">${fmt(p.p)}</td>
+      <td style="min-width:140px"><div class="pb-wrap"><div class="pb-bg"><div class="pb-fill" style="width:${pct}%;background:${CC[p.cat]}"></div></div><span class="pb-pct">${pct}%</span></div></td>
+      <td>${tag(p.cat,p.cat==='Laptop'?'tb':p.cat==='Smartphone'?'tg':'tp')}</td>
+      <td>${tag('Actif','tg')}</td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('psrch').addEventListener('input',function(){
+    const q=this.value.toLowerCase();
+    tb.querySelectorAll('tr').forEach(tr=>{tr.style.display=tr.dataset.q.includes(q)?'':'none'});
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: LIVE PRICES
+═══════════════════════════════════════════════ */
+function buildLive(){
+  const tb=document.getElementById('live-tb');
+  liveData.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.id='lr-'+r.id;
+    tr.innerHTML=buildLiveRow(r);
+    tb.appendChild(tr);
+  });
+  updateLiveCounters();
+}
+
+function buildLiveRow(r){
+  const dir=r.chg>0?'up':r.chg<0?'dn':'eq';
+  const arrow=r.chg>0?'▲':r.chg<0?'▼':'—';
+  const chgStr=r.chg!==0?`${r.chg>0?'+':''}${fmt(r.chg)} TND`:'—';
+  return `
+    <td class="str" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sh(r.n,44)}</td>
+    <td><span class="src-badge" style="color:${SC[r.src]};border-color:${SC[r.src]}33">${r.src}</span></td>
+    <td class="mono str" style="white-space:nowrap">${fmt(r.cur)} TND</td>
+    <td><div class="price-cell"><span class="price-arrow ${dir}">${arrow}</span><span class="mono" style="color:var(--${dir==='up'?'green':dir==='dn'?'red':'t4'})">${chgStr}</span></div></td>
+    <td class="mono" style="color:var(--t3)">${fmt(r.prev)} TND</td>
+    <td>${r.chg>0?tag('+'+fmt(r.chg)+' TND','tg'):r.chg<0?tag(fmt(r.chg)+' TND','tr'):tag('Stable','tb')}</td>`;
+}
+
+function refreshLiveTable(ups,dns,eqs){
+  liveData.forEach(r=>{
+    const tr=document.getElementById('lr-'+r.id);
+    if(!tr)return;
+    if(r.chg!==0){
+      tr.className=r.chg>0?'live-row-chg-up':'live-row-chg-dn';
+      setTimeout(()=>{if(tr)tr.className=''},700);
+    }
+    tr.innerHTML=buildLiveRow(r);
+  });
+  updateLiveCounters(ups,dns,eqs);
+}
+
+function updateLiveCounters(ups,dns,eqs){
+  if(ups!==undefined){
+    const u=document.getElementById('lv-ups');
+    const d=document.getElementById('lv-dns');
+    const e=document.getElementById('lv-eqs');
+    if(u)u.textContent=parseInt(u.textContent||0)+ups;
+    if(d)d.textContent=parseInt(d.textContent||0)+dns;
+    if(e)e.textContent=parseInt(e.textContent||0)+eqs;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: ANALYTICS
+═══════════════════════════════════════════════ */
+function buildAnalytics(){
+  // Ranges
+  const RANGES=[
+    {l:'< 300 TND',min:0,max:299,c:'#22d3a0'},
+    {l:'300–699 TND',min:300,max:699,c:'#22d3ee'},
+    {l:'700–1 099 TND',min:700,max:1099,c:'#4f8ef7'},
+    {l:'1 100–1 499 TND',min:1100,max:1499,c:'#fbbf24'},
+    {l:'≥ 1 500 TND',min:1500,max:Infinity,c:'#ff4e6a'},
+  ];
+  const rCnts=RANGES.map(r=>PRODUCTS.filter(p=>p.p>=r.min&&p.p<=r.max).length);
+  const rMax=Math.max(...rCnts);
+  const rc=document.getElementById('range-chart');
+  RANGES.forEach((r,i)=>{
+    const n=rCnts[i],pct=rMax?Math.round(n/rMax*100):0;
+    rc.innerHTML+=`<div class="hbar-row">
+      <span class="hbar-lbl">${r.l}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:0%;background:${r.c}" data-t="${pct}"></div></div>
+      <span class="hbar-val">${n} prod.</span></div>`;
+  });
+
+  // Category avg
+  const catMap={};
+  PRODUCTS.forEach(p=>{if(!catMap[p.cat])catMap[p.cat]=[];catMap[p.cat].push(p.p)});
+  const catAvg=Object.entries(catMap).map(([c,ps])=>({c,avg:Math.round(ps.reduce((a,b)=>a+b,0)/ps.length)}));
+  const caMax=Math.max(...catAvg.map(x=>x.avg));
+  const cc=document.getElementById('cat-chart');
+  [...catAvg].sort((a,b)=>b.avg-a.avg).forEach(x=>{
+    const pct=Math.round(x.avg/caMax*100);
+    cc.innerHTML+=`<div class="hbar-row">
+      <span class="hbar-lbl">${x.c}</span>
+      <div class="hbar-track"><div class="hbar-fill" style="width:0%;background:${CC[x.c]}" data-t="${pct}"></div></div>
+      <span class="hbar-val">${fmt(x.avg)} TND</span></div>`;
+  });
+
+  setTimeout(()=>document.querySelectorAll('.hbar-fill[data-t]').forEach(el=>el.style.width=el.dataset.t+'%'),100);
+
+  // Scatter
+  const sp=document.getElementById('scatter');
+  // Grid lines
+  for(let i=1;i<4;i++){
+    sp.innerHTML+=`<div class="scatter-grid-h" style="top:${i*25}%"></div>`;
+    sp.innerHTML+=`<div class="scatter-grid-v" style="left:${i*25}%"></div>`;
+  }
+  PRODUCTS.forEach((p,i)=>{
+    const left=Math.round(3+(i/(PRODUCTS.length-1))*94);
+    const top=Math.round(5+(1-(p.p-PMIN)/(PMAX-PMIN))*88);
+    const dot=document.createElement('div');
+    dot.className='sdot';
+    dot.style.cssText=`left:${left}%;top:${top}%;background:${CC[p.cat]};width:11px;height:11px;box-shadow:0 0 0 2px ${CC[p.cat]}33`;
+    dot.title=`${sh(p.n,38)} · ${fmt(p.p)} TND · ${p.src}`;
+    sp.appendChild(dot);
+  });
+  const sl=document.getElementById('scat-leg');
+  Object.entries(CC).forEach(([c,col])=>{
+    sl.innerHTML+=`<div style="display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--t2)"><div style="width:10px;height:10px;border-radius:50%;background:${col};box-shadow:0 0 0 2px ${col}33"></div>${c}</div>`;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: PRICING
+═══════════════════════════════════════════════ */
+function buildPricing(){
+  const rg=document.getElementById('rec-grid');
+  PRODUCTS.forEach(p=>{
+    const cost=Math.round(p.p*.75);
+    const rec=Math.max(Math.round(cost*1.2),Math.round(p.p*.97));
+    const margin=Math.round((rec-cost)/rec*100);
+    const strat=rec<=p.p?'compétitive':'premium';
+    const div=document.createElement('div');div.className='rec-card';
+    div.innerHTML=`
+      <div class="rec-name">${sh(p.n,58)}</div>
+      <div class="rec-metrics">
+        <div class="rec-m"><div class="rec-m-lbl">Marché</div><div class="rec-m-val" style="color:var(--blue2)">${fmt(p.p)}<span style="font-size:10px;color:var(--t3)"> TND</span></div></div>
+        <div class="rec-m"><div class="rec-m-lbl">Coût est.</div><div class="rec-m-val" style="color:var(--amber)">${fmt(cost)}<span style="font-size:10px;color:var(--t3)"> TND</span></div></div>
+        <div class="rec-m"><div class="rec-m-lbl">Recommandé</div><div class="rec-m-val" style="color:var(--green)">${fmt(rec)}<span style="font-size:10px;color:var(--t3)"> TND</span></div></div>
+      </div>
+      <div class="rec-ft">
+        <span class="rec-strat">Stratégie : <strong style="color:var(--t1)">${strat}</strong></span>
+        ${tag('+'+margin+'% marge','tg')}
+      </div>`;
+    rg.appendChild(div);
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: ANOMALIES
+═══════════════════════════════════════════════ */
+function buildAnomalies(){
+  const al=document.getElementById('anom-list');
+  PRODUCTS.forEach(p=>{
+    al.innerHTML+=`<div class="anom-row">
+      <span class="anom-nm">${sh(p.n,55)}</span>
+      <span class="anom-pr">${fmt(p.p)} TND</span>
+      <span class="src-badge" style="color:${SC[p.src]};border-color:${SC[p.src]}33;margin-right:10px">${p.src}</span>
+      ${tag('3 obs. · sous seuil','ta')}
+    </div>`;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: ALERTS
+═══════════════════════════════════════════════ */
+function buildAlerts(){
+  const ab=document.getElementById('al-body');
+  const offsets=[.96,.88,.107,.93,.115,.82];
+  PRODUCTS.slice(0,6).forEach((p,i)=>{
+    const our=Math.round(p.p*offsets[i]);
+    const dev=((our-p.p)/p.p*100).toFixed(1);
+    let cls,status;
+    if(our>p.p*1.10){cls='tr';status='non_competitive';}
+    else if(our<p.p*.85){cls='ta';status='too_low';}
+    else{cls='tg';status='competitive';}
+    ab.innerHTML+=`<div class="al-row">
+      <span class="al-nm">${sh(p.n,50)}</span>
+      <span class="src-badge" style="color:${SC[p.src]};border-color:${SC[p.src]}33">${p.src}</span>
+      <span class="al-pr">${fmt(our)} TND</span>
+      <span class="al-dv" style="color:${Number(dev)>0?'var(--red)':'var(--green)'}">${Number(dev)>0?'+':''}${dev}%</span>
+      ${tag(status,cls)}
+    </div>`;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: ML
+═══════════════════════════════════════════════ */
+function buildML(){
+  const feats=[
+    {l:'price_lag1',pct:42},{l:'price_lag2',pct:23},
+    {l:'price_rolling_mean3',pct:16},{l:'month',pct:8},
+    {l:'day_of_month',pct:6},{l:'day_of_week',pct:5},
+  ];
+  const mf=document.getElementById('ml-feats');
+  feats.forEach(f=>{
+    mf.innerHTML+=`<div class="ml-row">
+      <span class="ml-lbl">${f.l}</span>
+      <div class="ml-track"><div class="ml-fill" style="width:0%" data-t="${f.pct}"></div></div>
+      <span class="ml-pct">${f.pct}%</span></div>`;
+  });
+  setTimeout(()=>mf.querySelectorAll('.ml-fill').forEach(el=>el.style.width=el.dataset.t+'%'),100);
+
+  const stack=[
+    {n:'FastAPI',r:'REST API'},{n:'Uvicorn',r:'ASGI'},
+    {n:'scikit-learn',r:'ML Pipeline'},{n:'pandas',r:'Analyse'},
+    {n:'requests',r:'Scraping HTTP'},{n:'BeautifulSoup4',r:'HTML Parsing'},
+    {n:'joblib',r:'Persistance ML'},{n:'MongoDB',r:'Storage (opt.)'},
+  ];
+  const tg=document.getElementById('tech-grid');
+  stack.forEach(s=>tg.innerHTML+=`<div class="tech-i"><div class="tech-nm">${s.n}</div><div class="tech-rl">${s.r}</div></div>`);
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: ROADMAP
+═══════════════════════════════════════════════ */
+function buildRoadmap(){
+  const phases=[
+    {num:1,cls:'pn1',title:'Phase 1 — Recherche & Documents de synthèse',status:'En cours',scls:'ta',done:0,total:4,
+     tasks:[
+       {t:"Document de synthèse : historique & modèles d'étude de marché (PESTEL, Porter 5 forces, STP, SWOT)",d:false},
+       {t:"Document de synthèse : modèles de pricing avec références (Cost-Plus, Value-Based, Dynamic, Competitive, Freemium, Psychological)",d:false},
+       {t:'Rédiger le chapitre "État de l\'art" pour le mémoire PFE',d:false},
+       {t:'Rédiger le chapitre "Spécification des besoins" — UML (cas d\'utilisation, séquence, classes)',d:false},
+     ]},
+    {num:2,cls:'pn2',title:'Phase 2 — Test outils pricing & stratégie open data',status:'En cours',scls:'ta',done:3,total:6,
+     tasks:[
+       {t:'Choisir et présenter 3 outils parmi les 16 recommandés sur prisync.com/blog (Prisync, Wiser, Competera)',d:false},
+       {t:'Identifier un outil open source / open data adapté (Scrapy, OpenPriceData, Common Crawl)',d:false},
+       {t:'Décision stratégique : enrichir outil existant OU développer from scratch',d:false},
+       {t:'Scraping web opérationnel — Tunisianet · Mytek · Smartech',d:true},
+       {t:'Pipeline ML fonctionnel : RandomForest + IsolationForest + PricingRecommender',d:true},
+       {t:'API REST FastAPI opérationnelle — 11 endpoints documentés',d:true},
+     ]},
+    {num:3,cls:'pn3',title:'Phase 3 — Validation & démarrage travail effectif',status:'À venir',scls:'tb',done:0,total:5,
+     tasks:[
+       {t:'Valider les modèles de pricing sur les données réelles du marché tunisien',d:false},
+       {t:'Définir et valider le concept de marché cible (segment, périmètre géographique)',d:false},
+       {t:'Démarrage du travail effectif selon la stratégie retenue',d:false},
+       {t:'Enrichir les sources : Mytek et Smartech (sélecteurs pré-configurés)',d:false},
+       {t:'Prochaine réunion encadrante : lundi 25-05-2026 à 18h00',d:false},
+     ]},
+  ];
+  const pc=document.getElementById('phases');
+  phases.forEach(ph=>{
+    const pct=Math.round(ph.done/ph.total*100);
+    const progColor=ph.cls==='pn1'?'var(--blue)':ph.cls==='pn2'?'var(--purple)':'var(--green)';
+    const tasks=ph.tasks.map(t=>`<li class="task">
+      <div class="tchk${t.d?' done':''}" onclick="this.classList.toggle('done');this.nextElementSibling.classList.toggle('done')"></div>
+      <span class="ttxt${t.d?' done':''}">${t.t}</span>
+    </li>`).join('');
+    pc.innerHTML+=`<div class="phase">
+      <div class="phase-hd" onclick="togglePhase(this)">
+        <div class="phase-num ${ph.cls}">${ph.num}</div>
+        <span class="phase-title">${ph.title}</span>
+        <div class="phase-prog-wrap">
+          <div class="phase-prog-track"><div class="phase-prog-fill" style="width:${pct}%;background:${progColor}"></div></div>
+          <span class="phase-prog-txt">${ph.done}/${ph.total}</span>
+        </div>
+        ${tag(ph.status,ph.scls)}
+        <span class="phase-chev op">▲</span>
+      </div>
+      <div class="phase-bd op"><ul class="task-list">${tasks}</ul></div>
+    </div>`;
+  });
+}
+
+function togglePhase(h){
+  const b=h.nextElementSibling,c=h.querySelector('.phase-chev');
+  b.classList.toggle('op');c.classList.toggle('op');
+}
+
+/* ═══════════════════════════════════════════════
+   BUILD: TOOLS
+═══════════════════════════════════════════════ */
+function buildTools(){
+  const tools=[
+    {n:'Prisync',url:'prisync.com',feat:true,badge:'Top choix',bcls:'tb',score:'4.8/5',
+     feats:['Surveillance prix concurrents temps réel','Repricing auto Shopify / WooCommerce','API REST complète + webhooks','Historique 30 jours minimum','Alertes prix configurables']},
+    {n:'Wiser',url:'wiser.com',feat:false,badge:'Enterprise',bcls:'tc',score:'4.5/5',
+     feats:['Intelligence marché retail & e-com','Price elasticity modeling avancé','Rapports PDF automatisés','Couverture internationale multi-marchés','Alertes de changement de prix']},
+    {n:'Competera',url:'competera.net',feat:false,badge:'AI-first',bcls:'tp',score:'4.4/5',
+     feats:['Pricing IA / ML propriétaire','Optimisation par élasticité-demande','Recommandations prix dynamiques','Analyse catégorielle multi-SKU','ROI tracker & P&L intégrés']},
+  ];
+  const tg=document.getElementById('tool-grid');
+  tools.forEach(t=>{
+    tg.innerHTML+=`<div class="tool${t.feat?' feat':''}">
+      <div class="tool-hd"><div><div class="tool-nm">${t.n}</div><div class="tool-url">${t.url}</div></div>${tag(t.badge,t.bcls)}</div>
+      <div class="tool-feats">${t.feats.map(f=>`<div class="tool-feat">${f}</div>`).join('')}</div>
+      <div class="tool-score"><span class="stars">${'★'.repeat(Math.round(parseFloat(t.score)))}</span><span>${t.score}</span></div>
+    </div>`;
+  });
+
+  const strats=[
+    {l:'Option A',n:'Enrichir un outil existant',best:false,
+     d:"Intégrer l'API Prisync ou Wiser et l'enrichir avec données marché tunisien. Gain de temps — dépendance éditeur et coût récurrent."},
+    {l:'Option B',n:'Développer from scratch (stratégie retenue)',best:true,
+     d:"Scraper + ML + Dashboard + API REST. Contrôle total, open source, adapté marché TN. Version 2.0 opérationnelle avec 3 sources."},
+    {l:'Option C',n:'Hybride Open Data',best:false,
+     d:"Combiner Open Price Data (EU) + Common Crawl + scraping local. Couverture maximale — architecture plus complexe à normaliser."},
+  ];
+  const sg=document.getElementById('strat-grid');
+  strats.forEach(s=>{
+    sg.innerHTML+=`<div class="strat-c${s.best?' best':''}">
+      <div class="strat-lt">${s.l} ${s.best?tag('Recommandé PFE','tg'):''}</div>
+      <div class="strat-nm">${s.n}</div>
+      <div class="strat-dc">${s.d}</div>
+    </div>`;
+  });
+}
+
+/* ═══════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════ */
+built.add('overview');
+buildOverview();
+</script>
+</body>
+</html>

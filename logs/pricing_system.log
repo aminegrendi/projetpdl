@@ -1,0 +1,22 @@
+2026-05-25 15:20:44,988  __main__                INFO      ================================================================
+2026-05-25 15:20:44,989  __main__                INFO        PRICING INTELLIGENCE SYSTEM — full pipeline
+2026-05-25 15:20:44,990  __main__                INFO      ================================================================
+2026-05-25 15:20:44,990  __main__                INFO      [1/5] Scraping market data …
+2026-05-25 15:20:44,998  __main__                INFO            Loaded from cache: 54 rows
+2026-05-25 15:20:45,001  __main__                INFO            Products : 18 unique
+2026-05-25 15:20:45,001  __main__                INFO            Sources  : 1
+2026-05-25 15:20:45,002  __main__                INFO            Records  : 54
+2026-05-25 15:20:45,002  __main__                INFO      [2/5] Training RandomForest price predictor …
+2026-05-25 15:20:45,229  ml.models               INFO      Model trained — MAE=937.05 TND  R²=-0.1688  n=18
+2026-05-25 15:20:45,267  __main__                INFO            MAE = 937.05 TND   R² = -0.1688
+2026-05-25 15:20:45,267  __main__                INFO      [3/5] Running anomaly detection …
+2026-05-25 15:20:45,272  ml.models               INFO      Anomaly detection complete — 0 flagged
+2026-05-25 15:20:45,273  __main__                INFO            Anomalies flagged: 0
+2026-05-25 15:20:45,273  __main__                INFO      [4/5] Generating pricing recommendations …
+2026-05-25 15:20:45,296  __main__                INFO      [5/5] Checking price alerts …
+2026-05-25 15:20:45,305  __main__                INFO            Alerts triggered: 0
+2026-05-25 15:20:45,305  __main__                INFO      ================================================================
+2026-05-25 15:20:45,305  __main__                INFO        Pipeline complete.
+2026-05-25 15:20:45,306  __main__                INFO        Dashboard : python -m http.server 8080 (open templates/index.html)
+2026-05-25 15:20:45,306  __main__                INFO        REST API  : uvicorn api.app:app --reload --port 8000
+2026-05-25 15:20:45,306  __main__                INFO      ================================================================

@@ -1,0 +1,113 @@
+{
+  "mongodb_uri": "mongodb://localhost:27017/",
+  "mongodb_enabled": false,
+
+  "delay": 2,
+  "csv_storage": true,
+  "csv_path": "data/raw_prices.csv",
+  "snapshots_per_target": 3,
+
+  "targets": [
+    {
+      "url": "https://www.tunisianet.com.tn/702-ordinateur-portable",
+      "source": "tunisianet",
+      "max_items": 10
+    },
+    {
+      "url": "https://www.tunisianet.com.tn/596-smartphone-tunisie",
+      "source": "tunisianet",
+      "max_items": 10
+    },
+    {
+      "url": "https://www.tunisianet.com.tn/515-imprimante",
+      "source": "tunisianet",
+      "max_items": 8
+    },
+    {
+      "url": "https://www.mytek.tn/pc-portable.html",
+      "source": "mytek",
+      "max_items": 10
+    },
+    {
+      "url": "https://www.mytek.tn/smartphones.html",
+      "source": "mytek",
+      "max_items": 10
+    },
+    {
+      "url": "https://www.smartech.tn/19-ordinateurs-portables",
+      "source": "smartech",
+      "max_items": 8
+    }
+  ],
+
+  "selectors": {
+    "tunisianet": {
+      "name": [
+        "h1",
+        "h1.product-title",
+        "h1[itemprop='name']",
+        ".product-title",
+        ".page-title"
+      ],
+      "price": [
+        "[itemprop='price']",
+        ".current-price",
+        ".price",
+        ".product-price",
+        "span.price"
+      ]
+    },
+    "mytek": {
+      "name": [
+        "h1",
+        "h1.product-title",
+        ".product-title",
+        ".product_title"
+      ],
+      "price": [
+        "[itemprop='price']",
+        ".price",
+        ".product-price",
+        "span.price",
+        ".woocommerce-Price-amount"
+      ]
+    },
+    "smartech": {
+      "name": [
+        "h1",
+        "h1.product-title",
+        ".product-title",
+        ".product_title"
+      ],
+      "price": [
+        "[itemprop='price']",
+        ".price",
+        ".product-price",
+        "span.price"
+      ]
+    }
+  },
+
+  "alert_threshold": 0.10,
+  "margin_target": 0.20,
+
+  "smtp": {
+    "enabled": false,
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "user": "votre_email@gmail.com",
+    "password": "votre_app_password"
+  },
+
+  "models": {
+    "price_model_path": "models/price_model.pkl",
+    "scaler_path":      "models/scaler.pkl",
+    "n_estimators":     100,
+    "random_state":     42
+  },
+
+  "anomaly_detection": {
+    "contamination": 0.05,
+    "min_samples":   10
+  }
+}
